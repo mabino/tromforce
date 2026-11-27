@@ -52,10 +52,10 @@ def build(game):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>''' + html.escape(game['title']) + ''' — trombone examples</title>
 <style>
-body{margin:40px auto;padding:0 22px;max-width:850px;background:#f5f3ed;color:#20342e;
+body{margin:40px auto;padding:0 22px;max-width:850px;background:''' + game['palette'][0] + ''';color:''' + game['palette'][1] + ''';
 font:17px/1.5 system-ui,sans-serif}h1{line-height:1.15}header{margin-bottom:30px}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
-article{background:white;border:1px solid #d5dcd5;border-radius:12px;padding:20px}
+article{background:white;border:1px solid ''' + game['palette'][2] + ''';border-radius:12px;padding:20px}
 h2{font-size:19px;margin:0}p{font-size:14px}audio{width:100%}footer{margin:30px 0;font-size:13px}
 </style><header><p>SOLO TROMBONE / LISTENING GUIDE</p>
 <h1>''' + html.escape(game['title']) + '''</h1>

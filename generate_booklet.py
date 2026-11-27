@@ -37,12 +37,12 @@ MM_SONGS = [
  ("Oath to Order", 'Resolute and broad', 70, '4/4', [('A3',1),('F3',1),('D3',2),('F3',1),('A3',1),('D4',2)], 'f', 'Build steadily from the low D3 to a full final D4.'),
 ]
 GAMES = [
- dict(key='oot', title='Ocarina of Time', cover=('OCARINA','OF TIME'), songs=SONGS, prefix='',
+ dict(key='oot', title='Ocarina of Time', palette=('#f5f3ed','#20342e','#d5dcd5'), cover=('OCARINA','OF TIME'), songs=SONGS, prefix='',
       pdf='ocarina_trombone', zip='ocarina_audio_examples', listen='listen.html',
       sections=('THE OCARINA CALLS','THE WARP CALLS'), source='playocarina.com/songs/ocarina-of-time/',
       about=('These are the twelve fixed input melodies, lowered into',
              'D3-D4. Scarecrow\'s Song is player-created and has no set tune.')),
- dict(key='mm', title="Majora's Mask", cover=("MAJORA'S",'MASK'), songs=MM_SONGS, prefix='mm_',
+ dict(key='mm', title="Majora's Mask", palette=('#f4e9dc','#2c1d3a','#d9bfd0'), cover=("MAJORA'S",'MASK'), songs=MM_SONGS, prefix='mm_',
       pdf='majoras_mask_trombone', zip='majoras_mask_audio_examples', listen='listen_majoras_mask.html',
       sections=('THE TIME & TRAVEL CALLS','THE TRANSFORMATION CALLS'), source='playocarina.com/songs/majoras-mask/',
       about=('These are the twelve fixed input melodies, lowered into',
@@ -162,9 +162,17 @@ def build_pages(game):
  p.text(30,480,game['cover'][0],42,'F2'); p.text(30,432,game['cover'][1],42,'F2')
  p.text(32,395,'Twelve ocarina calls',22,'F3')
  p.text(32,368,'for solo trombone',21,'F3')
- # Minimal geometric cover art: a triangle around the five-note palette.
- p.raw('0.65 G 1 w 198 319 m 133 213 l 263 213 l h S 0 G')
- for x in [156,177,198,219,240]: p.ellipse(x,235+(x==198)*12,3.3,2.3)
+ if game['key']=='mm':
+  # Minimal geometric cover art: a clock face with twelve ticks and two hands.
+  p.raw('0.65 G 1 w'); p.ellipse(198,262,58,58,False); p.ellipse(198,262,50,50,False)
+  for h in range(12):
+   a=math.radians(h*30); r1=44 if h%3 else 38
+   p.line(198+r1*math.sin(a),262+r1*math.cos(a),198+48*math.sin(a),262+48*math.cos(a),1.6 if h%3==0 else .8)
+  p.raw('0 G'); p.line(198,262,184,290,2.2); p.line(198,262,224,247,1.4); p.ellipse(198,262,2.6,2.6)
+ else:
+  # Minimal geometric cover art: a triangle around the five-note palette.
+  p.raw('0.65 G 1 w 198 319 m 133 213 l 263 213 l h S 0 G')
+  for x in [156,177,198,219,240]: p.ellipse(x,235+(x==198)*12,3.3,2.3)
  p.text(32,174,'Concert pitch  /  Bass clef  /  D3-D4',11,'F2')
  p.text(32,146,'Short call arrangements with suggested practice rhythms.',9)
  p.text(32,131,'The expanded soundtrack melodies are outside this edition.',9)

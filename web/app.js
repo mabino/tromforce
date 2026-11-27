@@ -191,21 +191,21 @@ function renderScore(song) {
   const parts = [`<svg viewBox="${viewBox}" role="img" aria-labelledby="score-title score-desc">
     <title id="score-title">${safe(song.title)} in bass clef (${k.label}${expandedMode?' · expanded':''})</title>
     <desc id="score-desc">${song.meter} time. Key of ${k.label}. ${notesToRender.map(n=>`${getNoteInfo(k,n.pitch,n.midi).name||n.pitch}, ${n.beats} beats`).join('; ')}.</desc>
-    <g stroke="#263c30" fill="#263c30" stroke-width="1.2">`];
+    <g stroke="currentColor" fill="currentColor" stroke-width="1.2">`];
 
   for(let i=0;i<5;i++) parts.push(`<path d="M25 ${160-i*12} H${totalWidth-25}"/>`);
   parts.push(`<path d="M43 124 C36 112 61 106 62 123 C66 139 50 150 40 154" fill="none" stroke-width="3"/>
     <circle cx="44" cy="124" r="3.5"/><circle cx="72" cy="118" r="2"/><circle cx="72" cy="130" r="2"/>`);
 
   (k.sig || []).forEach(s => {
-    parts.push(`<text x="${s.x}" y="${s.y}" font-size="${s.glyph==='♭'?21:18}" font-family="Georgia,serif" font-weight="bold" stroke="none" fill="#263c30">${s.glyph}</text>`);
+    parts.push(`<text x="${s.x}" y="${s.y}" font-size="${s.glyph==='♭'?21:18}" font-family="Georgia,serif" font-weight="bold" stroke="none" fill="currentColor">${s.glyph}</text>`);
   });
   const timeX = (k.sig && k.sig.length) ? (75 + k.sig.length * 10 + 10) : 94;
   parts.push(`<g font-family="Georgia,serif" font-size="23" stroke="none" text-anchor="middle"><text x="${timeX}" y="129">${barBeats}</text><text x="${timeX}" y="153">4</text></g>`);
 
   bars.forEach((notes, bi) => {
     const bx = 116 + bi * barWidth;
-    parts.push(`<text x="${bx}" y="64" font-size="11" font-family="system-ui" stroke="none" fill="#7a867a">${bi+1}</text>`);
+    parts.push(`<text x="${bx}" y="64" font-size="11" font-family="system-ui" stroke="none" fill="currentColor" opacity=".55">${bi+1}</text>`);
     const weights = notes.slice(0, -1).reduce((sum, n) => sum + Math.sqrt(n.beats), 0);
     const usableWidth = barWidth - 44;
     let used = 0;
@@ -222,9 +222,9 @@ function renderScore(song) {
         for(let ledger=-2; ledger>=step; ledger-=2) parts.push(`<path d="M${x-12} ${160-ledger*6} h24"/>`);
       }
       if(noteInfo.acc === '♭') {
-        parts.push(`<text x="${x-13}" y="${y+6}" font-size="20" font-family="Georgia,serif" font-weight="bold" stroke="none" fill="#263c30">♭</text>`);
+        parts.push(`<text x="${x-13}" y="${y+6}" font-size="20" font-family="Georgia,serif" font-weight="bold" stroke="none" fill="currentColor">♭</text>`);
       } else if(noteInfo.acc === '♯') {
-        parts.push(`<text x="${x-13}" y="${y+5}" font-size="16" font-family="Georgia,serif" stroke="none" fill="#263c30">♯</text>`);
+        parts.push(`<text x="${x-13}" y="${y+5}" font-size="16" font-family="Georgia,serif" stroke="none" fill="currentColor">♯</text>`);
       }
       parts.push(`<ellipse cx="${x}" cy="${y}" rx="7" ry="4.5" transform="rotate(-12 ${x} ${y})" ${n.beats>=2?'fill="var(--paper)" stroke-width="1.7"':''}/>
         <path d="M${x-6} ${y+1} v43" stroke-width="1.5"/>`);
@@ -398,6 +398,10 @@ function loadGame(game, index = 0) {
   if(songs.length<5) throw new Error('The songbook data is incomplete. Rebuild the app.');
   if($('game-select')) $('game-select').value = currentGame;
   if($('game-title')) $('game-title').innerHTML = GAME_TITLES[currentGame];
+  document.body.classList.toggle('theme-mm', currentGame === 'mm');
+  if($('relic')) $('relic').src = currentGame === 'mm' ? 'clock-seal.svg' : 'ocarina-seal.svg';
+  const themeColor = document.querySelector?.('meta[name="theme-color"]');
+  if(themeColor) themeColor.setAttribute('content', currentGame === 'mm' ? '#2a1440' : '#163b32');
   const first = songs[0];
   if(first.pdf && $('booklet')) $('booklet').href = `assets/${first.pdf}`;
   if(first.folded && $('folded')) $('folded').href = `assets/${first.folded}`;

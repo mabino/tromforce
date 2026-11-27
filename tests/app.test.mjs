@@ -111,6 +111,8 @@ test('switching to Majora\'s Mask loads its calls, links and section labels',asy
   assert.equal(app.get('songs').buttons.length,5);
   assert.equal(app.get('title').textContent,'Song of Time');
   assert.ok(app.get('game-title').innerHTML.includes('Majora'));
+  assert.equal(app.document.body.classList.contains('theme-mm'),true);
+  assert.equal(app.get('relic').src,'clock-seal.svg');
   assert.ok(app.get('category').textContent.includes('THE TIME & TRAVEL CALLS'));
   assert.equal(app.get('booklet').href,'assets/majoras_mask_trombone.pdf');
   assert.equal(app.get('archive').href,'assets/majoras_mask_audio_examples.zip');
