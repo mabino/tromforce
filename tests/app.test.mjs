@@ -6,7 +6,7 @@ import * as core from '../web/core.mjs';
 
 // Exercise the actual UI module with a small DOM/audio harness when a browser is unavailable.
 const songs=JSON.parse(readFileSync(new URL('../dist/assets/songs.json',import.meta.url)));
-const source=readFileSync(new URL('../web/app.js',import.meta.url),'utf8').replace(/^import .*;\n/,'');
+const source=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8').replace(/^import .*;\n/,'');
 function element(id='') {
   const handlers={}, attrs={}, classes=new Set();
   return {id,value:0,textContent:'',style:{},dataset:{},disabled:true,checked:false,hidden:true,scrollLeft:0,
@@ -20,7 +20,7 @@ function element(id='') {
     get innerHTML(){return this.markup;}
   };
 }
-async function harness() {
+async function harness(data=songs) {
   const nodes=new Map(), oscillators=[];let frame;
   const get=id=>{if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id);};
   get('tempo').value=80;get('volume').value=60;get('zoom').value=100;
@@ -33,7 +33,7 @@ async function harness() {
   }
   const document={getElementById:get,body:element(),documentElement:{},addEventListener(){}};
   const window={AudioContext,addEventListener(){}};
-  vm.runInNewContext(source,{...core,document,window,localStorage:{getItem(){return null;},setItem(){}},fetch:async()=>({ok:true,json:async()=>songs}),requestAnimationFrame:fn=>{frame=fn;return 1;},cancelAnimationFrame(){frame=null;},Event:class{constructor(type){this.type=type;}},console});
+  vm.runInNewContext(source,{...core,document,window,localStorage:{getItem(){return null;},setItem(){}},fetch:async()=>({ok:true,json:async()=>data}),requestAnimationFrame:fn=>{frame=fn;return 1;},cancelAnimationFrame(){frame=null;},Event:class{constructor(type){this.type=type;}},console});
   await new Promise(resolve=>setImmediate(resolve));
   return {get,document,oscillators,context:()=>AudioContext.instance,frame:()=>frame?.()};
 }
@@ -123,4 +123,24 @@ test('switching to Majora\'s Mask loads its calls, links and section labels',asy
   app.get('mode-select').dispatchEvent({type:'change'});
   assert.equal(app.get('score').notes.length,mm[1].notes.length);
   assert.ok(app.get('category').textContent.includes('NO EXPANDED VERSION'));
+});
+
+test('built assets carry a cache-busting hash and songs are revalidated',()=>{
+  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+  const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
+  assert.ok(!html.includes('__BUILD__') && !app.includes('__BUILD__'));
+  assert.match(html,/styles\.css\?v=[0-9a-f]{12}/);
+  assert.match(html,/app\.js\?v=[0-9a-f]{12}/);
+  assert.match(app,/core\.mjs\?v=[0-9a-f]{12}/);
+  assert.match(app,/songs\.json\?v=[0-9a-f]{12}',\{cache:'no-cache'\}/);
+});
+
+test('a stale songbook without Majora\'s Mask keeps the current game and shows guidance',async()=>{
+  const stale=songs.filter(s=>s.game==='oot').map(({game,...rest})=>rest);
+  const app=await harness(stale);
+  app.get('game-select').value='mm';
+  app.get('game-select').dispatchEvent({type:'change'});
+  assert.equal(app.get('game-select').value,'oot');
+  assert.equal(app.get('title').textContent,"Zelda's Lullaby");
+  assert.equal(app.get('error').hidden,false);
 });

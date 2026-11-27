@@ -1,4 +1,4 @@
-import {timeline, remainingEvents, activeNote} from './core.mjs';
+import {timeline, remainingEvents, activeNote} from './core.mjs?v=__BUILD__';
 
 const $ = id => document.getElementById(id);
 const KEYS = {
@@ -394,8 +394,9 @@ window.addEventListener('pagehide',reset);
 
 function loadGame(game, index = 0) {
   currentGame = GAME_TITLES[game] ? game : 'oot';
-  songs = allSongs.filter(song => (song.game || 'oot') === currentGame).slice(0,5);
-  if(songs.length<5) throw new Error('The songbook data is incomplete. Rebuild the app.');
+  const gameSongs = allSongs.filter(song => (song.game || 'oot') === currentGame).slice(0,5);
+  if(gameSongs.length<5) throw new Error('The songbook data is incomplete. Rebuild the app.');
+  songs = gameSongs;
   if($('game-select')) $('game-select').value = currentGame;
   if($('game-title')) $('game-title').innerHTML = GAME_TITLES[currentGame];
   document.body.classList.toggle('theme-mm', currentGame === 'mm');
@@ -412,12 +413,21 @@ function loadGame(game, index = 0) {
 
 function changeGame(game) {
   if(game === currentGame || !GAME_TITLES[game]) return;
-  loadGame(game, 0);
+  const previous = currentGame;
+  try {
+    loadGame(game, 0);
+    $('error').hidden = true;
+  } catch(error) {
+    currentGame = previous;
+    if($('game-select')) $('game-select').value = previous;
+    $('error').textContent = 'This songbook is not available yet. Reload the page to fetch the latest version.';
+    $('error').hidden = false;
+  }
 }
 
 async function init() {
   try {
-    const response=await fetch('assets/songs.json');
+    const response=await fetch('assets/songs.json?v=__BUILD__',{cache:'no-cache'});
     if(!response.ok) throw new Error(`Could not load the songbook (${response.status}).`);
     allSongs=await response.json();
     if(!Array.isArray(allSongs) || allSongs.length<5) throw new Error('The songbook data is incomplete. Rebuild the app.');
