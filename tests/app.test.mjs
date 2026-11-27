@@ -102,3 +102,23 @@ test('switching to expanded mode loads full melody measures and updates score',a
   await app.get('play').dispatchEvent({type:'click'});
   assert.equal(app.oscillators.length,25);
 });
+
+test('switching to Majora\'s Mask loads its calls, links and section labels',async()=>{
+  const app=await harness();
+  const mm=songs.filter(s=>s.game==='mm');
+  app.get('game-select').value='mm';
+  app.get('game-select').dispatchEvent({type:'change'});
+  assert.equal(app.get('songs').buttons.length,5);
+  assert.equal(app.get('title').textContent,'Song of Time');
+  assert.ok(app.get('game-title').innerHTML.includes('Majora'));
+  assert.ok(app.get('category').textContent.includes('THE TIME & TRAVEL CALLS'));
+  assert.equal(app.get('booklet').href,'assets/majoras_mask_trombone.pdf');
+  assert.equal(app.get('archive').href,'assets/majoras_mask_audio_examples.zip');
+  app.get('next').dispatchEvent({type:'click'});
+  assert.equal(app.get('title').textContent,'Inverted Song of Time');
+  assert.equal(app.get('wav').href,`assets/${mm[1].audio}`);
+  app.get('mode-select').value='expanded';
+  app.get('mode-select').dispatchEvent({type:'change'});
+  assert.equal(app.get('score').notes.length,mm[1].notes.length);
+  assert.ok(app.get('category').textContent.includes('NO EXPANDED VERSION'));
+});

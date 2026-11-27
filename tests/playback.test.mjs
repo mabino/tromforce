@@ -5,7 +5,8 @@ import {timeline, remainingEvents, activeNote} from '../web/core.mjs';
 const songs=JSON.parse(readFileSync(new URL('../dist/assets/songs.json',import.meta.url)));
 
 test('every call has two complete measures and a full bar for breathing',()=>{
-  assert.equal(songs.length,12);
+  assert.equal(songs.length,24);
+  for(const game of ['oot','mm']) assert.equal(songs.filter(s=>s.game===game).length,12);
   for(const song of songs) {
     const beats=Number(song.meter.split('/')[0]);
     const plan=timeline(song,song.tempo);

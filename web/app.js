@@ -81,11 +81,13 @@ const KEYS = {
   }
 };
 const pitchSteps = {C3:3, D3:4, E3:5, F3:6, G3:7, A3:8, B3:9, C4:10, D4:11, E4:12, F4:13};
-let songs = [], selected = 0, ctx, master, voices = [], animation;
+let allSongs = [], songs = [], selected = 0, ctx, master, voices = [], animation;
 let playing = false, offset = 0, startTime = 0, currentNote = -1;
 let run = 0, plan, zoom = 100;
 const saved = (() => {try {return JSON.parse(localStorage.getItem('tromforce') || localStorage.getItem('ocarina-room') || '{}');} catch {return {};}})();
 let currentKey = (saved.key && KEYS[saved.key]) ? saved.key : 'D';
+const GAME_TITLES = {oot:'Ocarina<br>of Time', mm:'Majora\'s<br>Mask'};
+let currentGame = GAME_TITLES[saved.game] ? saved.game : 'oot';
 let expandedMode = saved.mode === 'expanded';
 const safe = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -105,7 +107,7 @@ function getActiveNotes(song) {
 function persist() {
   try {
     localStorage.setItem('tromforce', JSON.stringify({
-      selected, zoom, key:currentKey, mode: expandedMode ? 'expanded' : 'brief', volume:$('volume').value, loop:$('loop').checked
+      selected, zoom, game:currentGame, key:currentKey, mode: expandedMode ? 'expanded' : 'brief', volume:$('volume').value, loop:$('loop').checked
     }));
   } catch {}
 }
@@ -126,10 +128,11 @@ function updateSongInfo(song) {
   const notes = getActiveNotes(song);
   const barBeats = Number(song.meter.split('/')[0]);
   const barCount = Math.round(notes.reduce((sum, n) => sum + n.beats, 0) / barBeats);
-  const modeLabel = expandedMode ? 'EXPANDED MELODY' : 'BRIEF CALL';
+  const hasExpanded = Array.isArray(song.expandedNotes) && song.expandedNotes.length > 0;
+  const modeLabel = !expandedMode ? 'BRIEF CALL' : hasExpanded ? 'EXPANDED MELODY' : 'BRIEF CALL (NO EXPANDED VERSION)';
   $('title').textContent = song.title;
   $('mood').textContent = `${song.mood} · ${song.meter} time · ${barCount} bars · call ${selected+1} of ${songs.length}`;
-  $('category').textContent = `${selected<6?'THE OCARINA CALLS':'THE WARP CALLS'} · ${modeLabel} · KEY OF ${k.label}`;
+  $('category').textContent = `${song.section || (selected<6?'THE OCARINA CALLS':'THE WARP CALLS')} · ${modeLabel} · KEY OF ${k.label}`;
   $('tip').textContent = song.tip.replace(/\b(D3|F3|A3|B3|D4)\b/g, m => k.notes[m]?.name || m);
   $('dynamic').textContent = song.dynamic;
 }
@@ -389,14 +392,31 @@ document.addEventListener('keydown',event=>{
 });
 window.addEventListener('pagehide',reset);
 
+function loadGame(game, index = 0) {
+  currentGame = GAME_TITLES[game] ? game : 'oot';
+  songs = allSongs.filter(song => (song.game || 'oot') === currentGame).slice(0,5);
+  if(songs.length<5) throw new Error('The songbook data is incomplete. Rebuild the app.');
+  if($('game-select')) $('game-select').value = currentGame;
+  if($('game-title')) $('game-title').innerHTML = GAME_TITLES[currentGame];
+  const first = songs[0];
+  if(first.pdf && $('booklet')) $('booklet').href = `assets/${first.pdf}`;
+  if(first.folded && $('folded')) $('folded').href = `assets/${first.folded}`;
+  if(first.archive && $('archive')) $('archive').href = `assets/${first.archive}`;
+  $('songs').innerHTML=songs.map((song,i)=>`<button type="button" data-song="${i}"><span>${String(i+1).padStart(2,'0')}</span>${safe(song.title)}</button>`).join('');
+  choose(Number.isInteger(index) && index>=0 && index<songs.length?index:0);
+}
+
+function changeGame(game) {
+  if(game === currentGame || !GAME_TITLES[game]) return;
+  loadGame(game, 0);
+}
+
 async function init() {
   try {
     const response=await fetch('assets/songs.json');
     if(!response.ok) throw new Error(`Could not load the songbook (${response.status}).`);
-    songs=await response.json();
-    if(!Array.isArray(songs) || songs.length<5) throw new Error('The songbook data is incomplete. Rebuild the app.');
-    songs=songs.slice(0,5);
-    $('songs').innerHTML=songs.map((song,i)=>`<button type="button" data-song="${i}"><span>${String(i+1).padStart(2,'0')}</span>${safe(song.title)}</button>`).join('');
+    allSongs=await response.json();
+    if(!Array.isArray(allSongs) || allSongs.length<5) throw new Error('The songbook data is incomplete. Rebuild the app.');
     $('songs').addEventListener('click',event=>{
       const button=event.target.closest('button[data-song]'); if(button) choose(Number(button.dataset.song));
     });
@@ -405,7 +425,8 @@ async function init() {
     $('loop').checked=Boolean(saved.loop);
     updateKeyUI();
     updateModeUI();
-    choose(Number.isInteger(saved.selected) && saved.selected>=0 && saved.selected<songs.length?saved.selected:0);
+    loadGame(currentGame, saved.selected);
+    if($('game-select')) $('game-select').addEventListener('change',()=>changeGame($('game-select').value));
     for(const id of ['play','stop','previous','next','tempo','original-tempo']) $(id).disabled=false;
   } catch(error) {
     $('title').textContent='The songbook could not load'; $('status').textContent='Unavailable';

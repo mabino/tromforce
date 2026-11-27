@@ -90,3 +90,4 @@ input[type=range]{appearance:none;height:3px;background:#a3925d50;border-radius:
  .focus-mode .settings button{padding:9px 16px}
  .focus-mode .hint{margin-top:16px}
 }
+.game-picker{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 0;font:10px ui-sans-serif,system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#b8b697}.game-picker select{font:13px Georgia,serif;letter-spacing:.3px;text-transform:none;color:#263d2d;background:#e9dcad;border:1px solid #ecdfb6;border-radius:3px;padding:5px 8px}

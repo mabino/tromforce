@@ -7,7 +7,7 @@ import math
 import struct
 import wave
 import zipfile
-from generate_booklet import OUT, PITCH, SONGS
+from generate_booklet import OUT, PITCH, GAMES, stem
 
 RATE = 22050
 
@@ -36,12 +36,11 @@ def render(song):
     return buffer.getvalue()
 
 
-def main():
+def build(game):
     cards, paths = [], []
-    for i, song in enumerate(SONGS, 1):
-        stem = f'{i:02d}_' + song[0].lower().replace("'", '').replace(' ', '_')
+    for i, song in enumerate(game['songs'], 1):
         data = render(song)
-        path = OUT / (stem + '.wav')
+        path = OUT / (stem(game, i, song[0]) + '.wav')
         path.write_bytes(data)
         paths.append(path)
         uri = 'data:audio/wav;base64,' + base64.b64encode(data).decode()
@@ -51,7 +50,7 @@ def main():
 </article>''')
     doc = '''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ocarina of Time — trombone examples</title>
+<title>''' + html.escape(game['title']) + ''' — trombone examples</title>
 <style>
 body{margin:40px auto;padding:0 22px;max-width:850px;background:#f5f3ed;color:#20342e;
 font:17px/1.5 system-ui,sans-serif}h1{line-height:1.15}header{margin-bottom:30px}
@@ -59,7 +58,7 @@ main{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1
 article{background:white;border:1px solid #d5dcd5;border-radius:12px;padding:20px}
 h2{font-size:19px;margin:0}p{font-size:14px}audio{width:100%}footer{margin:30px 0;font-size:13px}
 </style><header><p>SOLO TROMBONE / LISTENING GUIDE</p>
-<h1>Ocarina of Time</h1>
+<h1>''' + html.escape(game['title']) + '''</h1>
 <p>Press the triangle on any player to hear that call. Starting another pauses the previous one.
 These synthesized brass-like examples match the booklet's pitches, suggested rhythms and tempos;
 they are not recordings of a real trombone or the original soundtrack.</p>
@@ -69,15 +68,20 @@ they are not recordings of a real trombone or the original soundtrack.</p>
 <script>document.querySelectorAll('audio').forEach(a=>a.addEventListener('play',()=>{
 document.querySelectorAll('audio').forEach(b=>{if(b!==a)b.pause()});
 }));</script></html>'''
-    (OUT / 'listen.html').write_text(doc)
-    with zipfile.ZipFile(OUT / 'ocarina_audio_examples.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+    (OUT / game['listen']).write_text(doc)
+    with zipfile.ZipFile(OUT / (game['zip'] + '.zip'), 'w', zipfile.ZIP_DEFLATED) as archive:
         for path in paths:
             archive.write(path, path.name)
     for path in paths:
         with wave.open(str(path)) as f:
             assert f.getnchannels() == 1 and f.getsampwidth() == 2
             assert f.getnframes() > RATE
-    print('Created and checked 12 WAV examples, an audio ZIP, and a self-contained offline player.')
+    print(f"{game['title']}: created and checked {len(paths)} WAV examples, an audio ZIP, and a self-contained offline player.")
+
+
+def main():
+    for game in GAMES:
+        build(game)
 
 
 if __name__ == '__main__':
